@@ -119,9 +119,7 @@ class MediaExtractor:
                     continue
 
         # Tier 2: yt-dlp with session cookies, and automatic retry without cookies
-        cookie_file = os.environ.get('INSTAGRAM_COOKIES_FILE') or 'ig_cookies.txt'
-        if not os.path.exists(cookie_file) and os.path.exists('cookies.txt'):
-            cookie_file = 'cookies.txt'
+        cookie_file = os.environ.get('INSTAGRAM_COOKIES_FILE') or os.path.join(tempfile.gettempdir(), 'veloclip_ig_cookies.txt')
 
         has_ig_cookies = (os.path.exists(cookie_file) and os.path.getsize(cookie_file) > 100) or bool(os.environ.get('INSTAGRAM_COOKIES')) or bool(active_session)
 
@@ -313,7 +311,7 @@ class MediaExtractor:
         }
 
     def extract_youtube(self, url: str) -> Dict[str, Any]:
-        cookie_file = os.environ.get("YOUTUBE_COOKIES_FILE") or "cookies.txt"
+        cookie_file = os.environ.get("YOUTUBE_COOKIES_FILE") or os.path.join(tempfile.gettempdir(), "veloclip_yt_cookies.txt")
         has_cookies = os.path.exists(cookie_file) or bool(os.environ.get("YOUTUBE_COOKIES"))
         
         # Tier 1: yt-dlp with authenticated session cookies (if available)

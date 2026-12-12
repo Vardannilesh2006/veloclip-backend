@@ -1,3 +1,10 @@
 ﻿__pycache__/
 *.pyc
 .env
+
+# Secrets — never commit
+cookies.txt
+ig_cookies.txt
+*cookies*.txt
+.env*
+!.env.example

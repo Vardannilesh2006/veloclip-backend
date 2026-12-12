@@ -68,19 +68,20 @@ def has_supported_media_path(url: str) -> bool:
         return bool(re.search(r"/(reel|reels|watch|videos?)/", path)) or host == "fb.watch"
     return True
 
+# Cookies come only from environment variables / secret-file paths.
+# Never commit cookie files to the repo (they were public before 2026-12-12).
+YT_COOKIE_PATH = os.environ.get("YOUTUBE_COOKIES_FILE") or os.path.join(tempfile.gettempdir(), "veloclip_yt_cookies.txt")
+IG_COOKIE_PATH = os.environ.get("INSTAGRAM_COOKIES_FILE") or os.path.join(tempfile.gettempdir(), "veloclip_ig_cookies.txt")
+
 def init_cookie_files():
-    if os.environ.get("YOUTUBE_COOKIES") and (not os.path.exists("cookies.txt") or os.path.getsize("cookies.txt") < 50):
-        try:
-            with open("cookies.txt", "w", encoding="utf-8") as f:
-                f.write(os.environ["YOUTUBE_COOKIES"])
-        except Exception:
-            pass
-    if os.environ.get("INSTAGRAM_COOKIES") and (not os.path.exists("ig_cookies.txt") or os.path.getsize("ig_cookies.txt") < 50):
-        try:
-            with open("ig_cookies.txt", "w", encoding="utf-8") as f:
-                f.write(os.environ["INSTAGRAM_COOKIES"])
-        except Exception:
-            pass
+    for env_name, path in (("YOUTUBE_COOKIES", YT_COOKIE_PATH), ("INSTAGRAM_COOKIES", IG_COOKIE_PATH)):
+        if os.environ.get(env_name):
+            try:
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(os.environ[env_name])
+                os.chmod(path, 0o600)
+            except Exception:
+                pass
 
 init_cookie_files()
 
@@ -183,8 +184,8 @@ def session_update():
 @app.route('/api/cookies/status', methods=['GET'])
 def cookies_status():
     from anti_ban import anti_ban
-    yt_has_file = os.path.exists("cookies.txt") and os.path.getsize("cookies.txt") > 50
-    ig_has_file = os.path.exists("ig_cookies.txt") and os.path.getsize("ig_cookies.txt") > 50
+    yt_has_file = os.path.exists(YT_COOKIE_PATH) and os.path.getsize(YT_COOKIE_PATH) > 50
+    ig_has_file = os.path.exists(IG_COOKIE_PATH) and os.path.getsize(IG_COOKIE_PATH) > 50
     yt_has_env = bool(os.environ.get("YOUTUBE_COOKIES"))
     ig_has_env = bool(os.environ.get("INSTAGRAM_COOKIES"))
     pool_status = anti_ban.get_session_pool_status()
@@ -392,7 +393,7 @@ def verified_download():
             },
         }
         is_ig = "instagram.com" in source_url or "instagr.am" in source_url
-        cookie_file = "ig_cookies.txt" if is_ig else "cookies.txt"
+        cookie_file = IG_COOKIE_PATH if is_ig else YT_COOKIE_PATH
         if is_ig and os.environ.get("INSTAGRAM_COOKIES_FILE"):
             cookie_file = os.environ["INSTAGRAM_COOKIES_FILE"]
         elif not is_ig and os.environ.get("YOUTUBE_COOKIES_FILE"):
